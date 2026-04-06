@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Tiếng Anh 9 - UNIT 10</title>
+<style>
+body{
+    font-family: Arial, sans-serif;
+    margin:0;
+    background: linear-gradient(135deg,#74ebd5,#9face6);
+}
+.container{
+    max-width:900px;
+    margin:20px auto;
+    background:#fff;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+h1{text-align:center;color:#333;}
+input,button{
+    padding:10px;
+    margin:5px 0;
+    width:100%;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+button{
+    background:#4CAF50;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+button:hover{background:#45a049;}
+.question{
+    margin:15px 0;
+}
+.answers label{
+    display:block;
+    padding:8px;
+    margin:5px 0;
+    background:#f1f1f1;
+    border-radius:8px;
+    cursor:pointer;
+}
+.correct{background:#c8f7c5;}
+.wrong{background:#f7c5c5;}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+table,th,td{
+    border:1px solid #ccc;
+}
+th,td{
+    padding:8px;
+    text-align:center;
+}
+@media(max-width:600px){
+    .container{margin:5px;}
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="startScreen">
+<h1>Quiz Tiếng Anh 9 - UNIT 10</h1>
+<input type="text" id="name" placeholder="Nhập họ tên">
+<input type="text" id="class" placeholder="Nhập lớp">
+<button onclick="startQuiz()">Bắt đầu</button>
+</div>
+
+<div class="container" id="quizScreen" style="display:none">
+<h2>Làm bài trắc nghiệm</h2>
+<form id="quizForm"></form>
+<button onclick="submitQuiz()">Nộp bài</button>
+</div>
+
+<div class="container" id="resultScreen" style="display:none">
+<h2>Kết quả</h2>
+<p id="score"></p>
+<div id="detail"></div>
+<button onclick="location.reload()">Làm lại</button>
+<button onclick="clearData()">Xóa bảng tổng hợp</button>
+
+<h3>Bảng tổng hợp</h3>
+<table id="table">
+<thead>
+<tr>
+<th>STT</th><th>Họ tên</th><th>Lớp</th><th>Đúng</th><th>Điểm</th><th>Thời gian</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<script>
+const questions = [
+["be well-known for sth","nổi tiếng về"],
+["in exchange for sth","đổi lại"],
+["prefer to do/doing","thích hơn"],
+["hurry up","nhanh lên"],
+["require sb to do sth","yêu cầu ai làm gì"],
+["on one's own","một mình"],
+["work out","tập luyện/giải quyết"],
+["hunt for sth","tìm kiếm"],
+["give sb freedom","cho ai tự do"],
+["be good at sth","giỏi về"]
+];
+
+function shuffle(arr){
+return arr.sort(()=>Math.random()-0.5);
+}
+
+function startQuiz(){
+let name=document.getElementById("name").value;
+let cls=document.getElementById("class").value;
+if(!name||!cls){alert("Nhập đầy đủ!");return;}
+localStorage.setItem("currentUser",JSON.stringify({name,cls}));
+
+document.getElementById("startScreen").style.display="none";
+document.getElementById("quizScreen").style.display="block";
+
+let form=document.getElementById("quizForm");
+questions.forEach((q,i)=>{
+let opts=[q[1],"sai 1","sai 2","sai 3"];
+opts=shuffle(opts);
+
+let html=`<div class="question">
+<b>Câu ${i+1}: ${q[0]}</b>
+<div class="answers">`;
+
+opts.forEach(o=>{
+html+=`<label><input type="radio" name="q${i}" value="${o}"> ${o}</label>`;
+});
+
+html+=`</div></div>`;
+form.innerHTML+=html;
+});
+}
+
+function submitQuiz(){
+let correct=0;
+let detail="";
+questions.forEach((q,i)=>{
+let ans=document.querySelector(`input[name=q${i}]:checked`);
+if(!ans) return;
+if(ans.value===q[1]){
+correct++;
+detail+=`<p class="correct">Câu ${i+1}: Đúng</p>`;
+}else{
+detail+=`<p class="wrong">Câu ${i+1}: Sai (Đáp án: ${q[1]})</p>`;
+}
+});
+
+let score=(correct/questions.length*10).toFixed(1);
+
+document.getElementById("quizScreen").style.display="none";
+document.getElementById("resultScreen").style.display="block";
+
+document.getElementById("score").innerHTML=
+`Đúng ${correct}/${questions.length} - Điểm: ${score}`;
+
+document.getElementById("detail").innerHTML=detail;
+
+saveResult(correct,score);
+loadTable();
+}
+
+function saveResult(correct,score){
+let user=JSON.parse(localStorage.getItem("currentUser"));
+let data=JSON.parse(localStorage.getItem("results")||"[]");
+
+data.push({
+name:user.name,
+class:user.cls,
+correct,
+score,
+time:new Date().toLocaleString()
+});
+
+localStorage.setItem("results",JSON.stringify(data));
+}
+
+function loadTable(){
+let data=JSON.parse(localStorage.getItem("results")||"[]");
+let tbody=document.querySelector("#table tbody");
+tbody.innerHTML="";
+data.forEach((d,i)=>{
+tbody.innerHTML+=`
+<tr>
+<td>${i+1}</td>
+<td>${d.name}</td>
+<td>${d.class}</td>
+<td>${d.correct}</td>
+<td>${d.score}</td>
+<td>${d.time}</td>
+</tr>`;
+});
+}
+
+function clearData(){
+localStorage.removeItem("results");
+loadTable();
+}
+</script>
+
+</body>
+</html>
